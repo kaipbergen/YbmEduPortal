@@ -12,16 +12,38 @@ import dotenv from "dotenv";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import { generateSafeUploadFilename, isAllowedImageMimeType } from "./upload";
 
 dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
-// Set up multer using memory storage
+// Set up multer using memory storage, restricted to small image uploads only.
 const storage = multer.memoryStorage();
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!isAllowedImageMimeType(file.mimetype)) {
+      cb(new Error("Only JPEG, PNG, WEBP, or GIF images are allowed"));
+      return;
+    }
+    cb(null, true);
+  },
+});
 // Cast upload.single to RequestHandler
-const uploadSingle: RequestHandler = upload.single("photo") as RequestHandler;
+const uploadSinglePhoto = upload.single("photo");
+// Run multer and turn validation errors (bad mime type, file too large) into
+// a 400 instead of falling through to the generic 500 error handler.
+const uploadSingle: RequestHandler = (req, res, next) => {
+  uploadSinglePhoto(req, res, (err: unknown) => {
+    if (err) {
+      res.status(400).json({ message: err instanceof Error ? err.message : "Invalid upload" });
+      return;
+    }
+    next();
+  });
+};
 
 // Cast cookie-parser middleware to satisfy Express types
 const cookieParserMiddleware = cookieParser() as unknown as RequestHandler;
@@ -80,10 +102,14 @@ export async function registerRoutes(app: Express) {
       if (!fs.existsSync(uploadDir)) {
         fs.mkdirSync(uploadDir, { recursive: true });
       }
-      const filePath = path.join(uploadDir, file.originalname);
+      // Never use file.originalname to build the destination path: it is
+      // attacker-controlled and can contain "../" segments or separators,
+      // letting a client write files outside the uploads directory.
+      const safeFilename = generateSafeUploadFilename(file.mimetype);
+      const filePath = path.join(uploadDir, safeFilename);
       fs.writeFileSync(filePath, file.buffer);
       const port = process.env.PORT || 5002;
-      const newPhotoUrl = `http://localhost:${port}/uploads/${file.originalname}`;
+      const newPhotoUrl = `http://localhost:${port}/uploads/${safeFilename}`;
 
       const userId = (req.user as AuthUser).id;
       // Update the user's avatar in the database
