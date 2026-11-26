@@ -8,6 +8,7 @@ import dotenv from "dotenv";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { users as usersTable, User as DBUser } from "@shared/schema"; // Ensure your schema exports these
+import { loginSchema, registerSchema } from "./validation";
 dotenv.config();
 
 const router = Router();
@@ -34,10 +35,11 @@ const DEFAULT_AVATAR_URL = "https://via.placeholder.com/150";
 
 // Traditional registration endpoint
 router.post("/register", async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email and password required" });
+  const parsed = registerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: parsed.error.issues[0].message });
   }
+  const { email, password } = parsed.data;
 
   // Check if the user already exists in the database
   const existingUser = await db
@@ -72,10 +74,11 @@ router.post("/register", async (req: Request, res: Response) => {
 
 // Traditional login endpoint
 router.post("/login", async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ message: "Email and password required" });
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: parsed.error.issues[0].message });
   }
+  const { email, password } = parsed.data;
 
   // Look for the user in the database
   const user = await db
