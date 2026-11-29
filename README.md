@@ -1,37 +1,117 @@
-YBM EduPortal
+# YBM EduPortal
 
 YBM EduPortal is a comprehensive educational platform designed to help students prepare for standardized tests and university admissions. The portal includes features such as:
-	•	Success Stories: Read testimonials and success stories from past students.
-	•	Courses: Browse featured courses and enroll in test preparation courses (SAT, IELTS, General English, etc.).
-	•	Study Materials: Access study materials, including PDFs and practice tests.
-	•	University Application Guide: A complete guide to navigating university applications.
-	•	User Authentication: Login, registration, and Google OAuth for secure access.
-	•	Multi-Language Support: Internationalization (i18n) with English and Russian translations.
 
-Table of Contents
-	•	Features
-	•	Tech Stack
-	•	Installation
-	•	Environment Variables
-	•	Development
-	•	Production
-	•	Git LFS
-	•	Project Structure
-	•	Contributing
-	•	License
+- **Success Stories**: Read testimonials and success stories from past students.
+- **Courses**: Browse featured courses and enroll in test preparation courses (SAT, IELTS, General English, etc.).
+- **Study Materials**: Access study materials, including PDFs and practice tests.
+- **University Application Guide**: A complete guide to navigating university applications.
+- **User Authentication**: Login, registration, and Google OAuth for secure access.
+- **Multi-Language Support**: Internationalization (i18n) with English and Russian translations.
 
-Features
-	•	Responsive Design: Built with Tailwind CSS for a modern, responsive UI.
-	•	Client-Side Routing: Uses React Router for seamless navigation.
-	•	Backend API: Express-based API serving both client and data.
-	•	Internationalization: Configured with i18next to support multiple languages.
-	•	Authentication: Email/password registration and login, plus Google OAuth integration.
-	•	File Management: Study materials (PDFs) and images; uses Git LFS for large files.
+## Table of Contents
 
-Tech Stack
-	•	Frontend: React, TypeScript, Vite, Tailwind CSS, React Hook Form, i18next
-	•	Backend: Express, TypeScript, Node.js, Passport (with Google OAuth)
-	•	Database: PostgreSQL (via drizzle or your preferred ORM)
-	•	Version Control: Git, with Git LFS for handling large files
-	•	Other: GitHub for repository hosting
- 
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Installation](#installation)
+- [Environment Variables](#environment-variables)
+- [Development](#development)
+- [Production](#production)
+- [Git LFS](#git-lfs)
+- [Project Structure](#project-structure)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+- **Responsive Design**: Built with Tailwind CSS for a modern, responsive UI.
+- **Client-Side Routing**: Uses React Router for seamless navigation.
+- **Backend API**: Express-based API serving both client and data.
+- **Internationalization**: Configured with i18next to support multiple languages.
+- **Authentication**: Email/password registration and login, plus Google OAuth integration.
+- **File Management**: Study materials (PDFs) and images; uses Git LFS for large files.
+
+## Tech Stack
+
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, React Hook Form, i18next
+- **Backend**: Express, TypeScript, Node.js, Passport (with Google OAuth)
+- **Database**: PostgreSQL (via Drizzle ORM)
+- **Version Control**: Git, with Git LFS for handling large files
+- **Other**: GitHub for repository hosting
+
+## Installation
+
+Prerequisites: Node.js 20+, a PostgreSQL database, and [Git LFS](#git-lfs).
+
+```bash
+git clone <this repository>
+cd YbmEduPortal
+npm install
+cp .env.example .env   # then fill in the values described below
+npm run db:push        # applies the Drizzle schema to DATABASE_URL
+```
+
+## Environment Variables
+
+All variables are read from `process.env` (via `dotenv`, so a `.env` file in
+the project root works for local development). See `.env.example` for a
+ready-to-copy template.
+
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Yes | — | PostgreSQL connection string used by Drizzle (`server/db.ts`, `drizzle.config.ts`). The app/migrations refuse to run without it. |
+| `JWT_SECRET` | Recommended | `supersecret` | Signs auth cookies (`server/config.ts`). The app refuses to start if this is left at the default while `NODE_ENV=production`. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Only for Google login | — | OAuth 2.0 credentials from the Google Cloud Console for the "Login with Google" flow. |
+| `CLIENT_URL` | Recommended in production | `http://localhost:5002` | Origin the Google OAuth callback redirects back to after a successful login (`server/config.ts`). |
+| `PORT` | No | `5002` | Port the Express server listens on. |
+| `NODE_ENV` | No | `development` | Standard Node environment flag; `production` enables secure cookies and the `JWT_SECRET` startup guard. |
+
+## Development
+
+```bash
+npm run dev
+```
+
+Starts the Express server with `tsx` and Vite's dev middleware (hot module
+reloading for the client) on `http://localhost:5002` (or `PORT`, if set).
+
+Useful scripts:
+
+- `npm test` — runs the server-side test suite (Node's built-in test runner via `tsx`).
+- `npm run check` — TypeScript type-checking, no emit.
+- `npm run db:push` — pushes the Drizzle schema (`shared/schema.ts`) to `DATABASE_URL`.
+
+## Production
+
+```bash
+npm run build   # builds the client (Vite) and bundles the server (esbuild) into dist/
+NODE_ENV=production npm start
+```
+
+Before deploying, make sure `DATABASE_URL`, a non-default `JWT_SECRET`, and
+`CLIENT_URL` are all set — see [Environment Variables](#environment-variables).
+
+## Git LFS
+
+PDF study materials and large images are tracked with [Git LFS](https://git-lfs.com/).
+Install it once per machine and run `git lfs pull` after cloning to fetch the
+actual file contents instead of pointer files.
+
+## Project Structure
+
+```
+client/        React + Vite frontend (TypeScript, Tailwind CSS)
+server/        Express API (auth, courses, materials, enquiries, uploads)
+shared/        Drizzle schema and types shared by client and server
+migrations/    SQL migrations generated by drizzle-kit
+uploads/       User-uploaded profile photos (served at /uploads)
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm run check` and
+`npm test` before opening a PR.
+
+## License
+
+MIT
