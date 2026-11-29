@@ -28,3 +28,14 @@ export function generateSafeUploadFilename(mimetype: string): string {
   }
   return `${crypto.randomUUID()}${extension}`;
 }
+
+/**
+ * Builds the public URL for a file under /uploads, using the protocol and
+ * host of the incoming request rather than a hardcoded origin. Uploads are
+ * served by this same Express process (see "/uploads" in server/index.ts),
+ * so a fixed "http://localhost:<port>" would point at the wrong place as
+ * soon as the app runs anywhere other than a developer's own machine.
+ */
+export function buildUploadUrl(protocol: string, host: string, filename: string): string {
+  return `${protocol}://${host}/uploads/${filename}`;
+}

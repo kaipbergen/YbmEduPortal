@@ -12,11 +12,12 @@ import dotenv from "dotenv";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
-import { generateSafeUploadFilename, isAllowedImageMimeType } from "./upload";
+import { generateSafeUploadFilename, isAllowedImageMimeType, buildUploadUrl } from "./upload";
+import { getJwtSecret } from "./config";
 
 dotenv.config();
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
+const JWT_SECRET = getJwtSecret();
 
 // Set up multer using memory storage, restricted to small image uploads only.
 const storage = multer.memoryStorage();
@@ -108,8 +109,7 @@ export async function registerRoutes(app: Express) {
       const safeFilename = generateSafeUploadFilename(file.mimetype);
       const filePath = path.join(uploadDir, safeFilename);
       fs.writeFileSync(filePath, file.buffer);
-      const port = process.env.PORT || 5002;
-      const newPhotoUrl = `http://localhost:${port}/uploads/${safeFilename}`;
+      const newPhotoUrl = buildUploadUrl(req.protocol, req.get("host") || "localhost", safeFilename);
 
       const userId = (req.user as AuthUser).id;
       // Update the user's avatar in the database
