@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { users as usersTable, User as DBUser } from "@shared/schema"; // Ensure your schema exports these
 import { loginSchema, registerSchema } from "./validation";
+import { getJwtSecret, getOAuthSuccessRedirectUrl } from "./config";
 dotenv.config();
 
 const router = Router();
@@ -25,7 +26,7 @@ export interface User {
   phone?: string | null;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
+const JWT_SECRET = getJwtSecret();
 function generateToken(user: User) {
   // Include only necessary fields in the payload
   return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: "1h" });
@@ -167,7 +168,7 @@ router.get(
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
     });
-    res.redirect("http://localhost:5002/profile");
+    res.redirect(getOAuthSuccessRedirectUrl());
   }
 );
 
