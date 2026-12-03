@@ -1,5 +1,59 @@
 # Dev Log
 
+## 2026-12-03
+
+Picked up the first follow-up from the 2026-11-29 entry, then found two more
+real bugs while verifying the fixes.
+
+- **Fixed the `NaN` route-param bug**: `GET /api/courses/:id` and
+  `GET /api/materials/:courseId` ran `Number(req.params.id)` with no
+  validation, so a non-numeric id silently became `NaN` instead of a clean
+  400. Added `parsePositiveIntParam()` (`server/validation.ts`) and used it
+  in both routes.
+- **Fixed course filtering breaking in non-English locales**: the `/courses`
+  page filtered with `course.type === type.label`, comparing the stored,
+  language-independent course type (e.g. `"General English"`, from
+  `server/seed.ts`) against the *translated* tab label. That only matched in
+  English; in Russian, `"Общий английский"` never equals `"General English"`,
+  so the General English tab silently showed zero courses. Extracted a
+  stable id→type mapping into `client/src/lib/courseFilter.ts` and wired
+  `npm test` to also run `client/src/**/*.test.ts` so this kind of
+  client-side logic actually gets covered.
+- **Fixed a server-startup crash found while manually testing the above**:
+  running `npm run dev` with no `.env` file crashed immediately —
+  `passport-google-oauth20`'s `Strategy` throws synchronously when
+  `clientID` is empty, and `server/auth.ts` constructed it unconditionally.
+  The README documents `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` as optional
+  ("only for Google login"), so the whole app shouldn't refuse to boot
+  without them. `isGoogleOAuthConfigured()` (`server/config.ts`) now gates
+  the strategy and the `/google`/`/google/callback` routes, which return 503
+  instead of hitting a strategy that was never registered.
+- **Code-split the client bundle**: every route but `/` was a static import
+  in `client/src/App.tsx`, so Vite bundled courses/materials/auth/payment
+  pages into the single ~675 kB chunk every visitor downloaded just to see
+  the landing page (flagged as an idea in the 2026-11-29 entry). Switched
+  all non-landing routes to `React.lazy()` behind one `<Suspense>`; the main
+  chunk dropped to ~483 kB and the build's chunk-size warning is gone.
+- Verified manually: `npm run dev` with no `.env` now boots and serves `/`,
+  `/courses`, `/materials`, `/login`, `/register`, and a 404 path
+  successfully (curl smoke test — this sandbox has no headless-browser
+  tooling installed, so the check was HTTP-level: every route's HTML shell
+  and lazy-loaded source module returned 200, and `/api/auth/google`
+  returned a clean 503 instead of crashing the process).
+
+### Ideas for next time
+
+- No tests yet for the Express routes themselves (only the pure
+  helper/validation logic) — `server/routes.ts` imports `db` directly with
+  no seam for mocking, so real route-level coverage needs either a test
+  database or introducing dependency injection for `db` first.
+- `client/src/pages/materials.tsx` has three leftover `console.log` debug
+  statements and its category list is hardcoded in English, unlike
+  `courses.tsx` which is now i18n-driven — worth reconciling.
+- Consider installing a headless-browser tool (Playwright/chromium-cli) in
+  this project so future frontend changes can get an actual visual check
+  instead of an HTTP-level smoke test.
+
 ## 2026-11-29
 
 Picked up both follow-ups left open in the 2026-11-26 entry below.
