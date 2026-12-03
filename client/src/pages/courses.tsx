@@ -5,6 +5,7 @@ import CourseCard from "@/components/sections/course-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTranslation } from "react-i18next";
 import Footer from "@/components/sections/footer";
+import { courseMatchesTypeFilter, type CourseTypeId } from "@/lib/courseFilter";
 
 export default function Courses() {
   const { data: courses, isLoading } = useQuery<Course[]>({
@@ -12,7 +13,7 @@ export default function Courses() {
   });
   const { t } = useTranslation();
 
-  const courseTypes = [
+  const courseTypes: { id: CourseTypeId; label: string }[] = [
     { id: "all", label: t("courses.types.all") },
     { id: "ielts", label: t("courses.types.ielts") },
     { id: "sat", label: t("courses.types.sat") },
@@ -48,9 +49,7 @@ export default function Courses() {
               ) : (
                 <div className="grid gap-8 md:grid-cols-3">
                   {courses
-                    ?.filter(
-                      (course) => type.id === "all" || course.type === type.label
-                    )
+                    ?.filter((course) => courseMatchesTypeFilter(course.type, type.id))
                     .map((course) => (
                       <CourseCard key={course.id} course={course} />
                     ))}
