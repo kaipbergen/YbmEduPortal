@@ -23,3 +23,19 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/**
+ * Parses a route param that is expected to be a database serial id (a
+ * positive integer, no decimals/signs/whitespace). Returns null instead of
+ * throwing so callers can turn an invalid id into a clean 400 response
+ * rather than letting `Number(req.params.id)` silently become NaN and fall
+ * through to a query that matches nothing (or, for some drivers, errors out
+ * as a 500).
+ */
+export function parsePositiveIntParam(value: string): number | null {
+  if (!/^[1-9]\d*$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}

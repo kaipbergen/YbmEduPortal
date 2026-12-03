@@ -14,6 +14,7 @@ import fs from "fs";
 import path from "path";
 import { generateSafeUploadFilename, isAllowedImageMimeType, buildUploadUrl } from "./upload";
 import { getJwtSecret } from "./config";
+import { parsePositiveIntParam } from "./validation";
 
 dotenv.config();
 
@@ -142,8 +143,12 @@ export async function registerRoutes(app: Express) {
 
   // Get course by ID
   app.get("/api/courses/:id", async (req: Request, res: Response) => {
+    const courseId = parsePositiveIntParam(req.params.id);
+    if (courseId === null) {
+      res.status(400).json({ message: "Invalid course id" });
+      return;
+    }
     try {
-      const courseId = Number(req.params.id);
       const [course] = await db.select().from(courses).where(eq(courses.id, courseId));
       if (!course) {
         res.status(404).json({ message: "Course not found" });
@@ -169,8 +174,12 @@ export async function registerRoutes(app: Express) {
 
   // Get materials by course ID
   app.get("/api/materials/:courseId", async (req: Request, res: Response) => {
+    const courseId = parsePositiveIntParam(req.params.courseId);
+    if (courseId === null) {
+      res.status(400).json({ message: "Invalid course id" });
+      return;
+    }
     try {
-      const courseId = Number(req.params.courseId);
       const results = await db.select().from(materials).where(eq(materials.courseId, courseId));
       res.json(results);
     } catch (error) {
