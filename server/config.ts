@@ -36,3 +36,16 @@ export function getOAuthSuccessRedirectUrl(env: NodeJS.ProcessEnv = process.env)
   const base = (env.CLIENT_URL || DEFAULT_CLIENT_URL).replace(/\/+$/, "");
   return `${base}/profile`;
 }
+
+/**
+ * Returns whether Google OAuth credentials are present.
+ *
+ * Both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are only required for
+ * "Login with Google" (see README), so the rest of the app must still boot
+ * without them. `passport-google-oauth20` disagrees: it throws synchronously
+ * at construction time if `clientID` is empty, which used to crash the
+ * entire server on startup for anyone who hadn't set up Google OAuth.
+ */
+export function isGoogleOAuthConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+}

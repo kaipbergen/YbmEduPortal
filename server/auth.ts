@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { users as usersTable, User as DBUser } from "@shared/schema"; // Ensure your schema exports these
 import { loginSchema, registerSchema } from "./validation";
-import { getJwtSecret, getOAuthSuccessRedirectUrl } from "./config";
+import { getJwtSecret, getOAuthSuccessRedirectUrl, isGoogleOAuthConfigured } from "./config";
 dotenv.config();
 
 const router = Router();
@@ -108,58 +108,80 @@ router.post("/login", async (req: Request, res: Response) => {
 });
 
 // --- Google OAuth Setup ---
-passport.use(
-  new GoogleStrategy(
-    {
-      clientID: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-      callbackURL: "/api/auth/google/callback",
-      userProfileURL: "https://www.googleapis.com/oauth2/v3/userinfo",
-    },
-    async (
-      accessToken: string,
-      refreshToken: string,
-      profile: GoogleProfile,
-      done: (error: any, user?: any) => void
-    ) => {
-      try {
-        // Look for a user with the Google ID
-        let user = await db
-          .select()
-          .from(usersTable)
-          .where(eq(usersTable.googleId, profile.id))
-          .then((rows) => rows[0]);
+// GoogleStrategy throws synchronously if clientID is empty, so only
+// construct it when both credentials are actually configured. Without this
+// guard, the whole server (not just Google login) failed to start for
+// anyone who hadn't set GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET, even though
+// the README documents them as optional.
+const googleOAuthConfigured = isGoogleOAuthConfigured();
 
-        if (!user) {
-          // Extract the avatar URL from the profile (try profile.photos or profile._json.picture)
-          const avatarUrl =
-            (profile.photos && profile.photos.length > 0 && profile.photos[0].value) ||
-            profile._json?.picture;
-          // Insert the new user into the database
-          const newUsers = await db
-            .insert(usersTable)
-            .values({
-              email: profile.emails ? profile.emails[0].value : "",
-              googleId: profile.id,
-              avatarUrl,
-            })
-            .returning();
-          user = newUsers[0];
+if (googleOAuthConfigured) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: process.env.GOOGLE_CLIENT_ID || "",
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+        callbackURL: "/api/auth/google/callback",
+        userProfileURL: "https://www.googleapis.com/oauth2/v3/userinfo",
+      },
+      async (
+        accessToken: string,
+        refreshToken: string,
+        profile: GoogleProfile,
+        done: (error: any, user?: any) => void
+      ) => {
+        try {
+          // Look for a user with the Google ID
+          let user = await db
+            .select()
+            .from(usersTable)
+            .where(eq(usersTable.googleId, profile.id))
+            .then((rows) => rows[0]);
+
+          if (!user) {
+            // Extract the avatar URL from the profile (try profile.photos or profile._json.picture)
+            const avatarUrl =
+              (profile.photos && profile.photos.length > 0 && profile.photos[0].value) ||
+              profile._json?.picture;
+            // Insert the new user into the database
+            const newUsers = await db
+              .insert(usersTable)
+              .values({
+                email: profile.emails ? profile.emails[0].value : "",
+                googleId: profile.id,
+                avatarUrl,
+              })
+              .returning();
+            user = newUsers[0];
+          }
+          done(null, user);
+        } catch (error) {
+          done(error);
         }
-        done(null, user);
-      } catch (error) {
-        done(error);
       }
-    }
-  ) as any
-);
+    ) as any
+  );
+}
 
 router.use(passport.initialize());
 
-router.get("/google", passport.authenticate("google", { scope: ["profile", "email"] }));
+function requireGoogleOAuth(req: Request, res: Response, next: () => void) {
+  if (!googleOAuthConfigured) {
+    res.status(503).json({ message: "Google OAuth is not configured on this server" });
+    return;
+  }
+  next();
+}
+
+router.get(
+  "/google",
+  requireGoogleOAuth,
+  passport.authenticate("google", { scope: ["profile", "email"] })
+);
 
 router.get(
   "/google/callback",
+  requireGoogleOAuth,
   passport.authenticate("google", { session: false, failureRedirect: "/login" }),
   (req: Request, res: Response) => {
     const token = generateToken(req.user as User);
