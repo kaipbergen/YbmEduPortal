@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loginSchema, registerSchema } from "./validation";
+import { loginSchema, parsePositiveIntParam, registerSchema } from "./validation";
 
 test("registerSchema accepts a valid email and an 8+ char password", () => {
   const result = registerSchema.safeParse({ email: "Student@Example.com", password: "longenough" });
@@ -34,4 +34,26 @@ test("loginSchema accepts any non-empty password with a valid email", () => {
 test("loginSchema rejects an empty password", () => {
   const result = loginSchema.safeParse({ email: "student@example.com", password: "" });
   assert.equal(result.success, false);
+});
+
+test("parsePositiveIntParam accepts plain positive integers", () => {
+  assert.equal(parsePositiveIntParam("1"), 1);
+  assert.equal(parsePositiveIntParam("42"), 42);
+});
+
+test("parsePositiveIntParam rejects zero and negative numbers", () => {
+  // Serial ids start at 1, so 0 can never be a real row.
+  assert.equal(parsePositiveIntParam("0"), null);
+  assert.equal(parsePositiveIntParam("-1"), null);
+});
+
+test("parsePositiveIntParam rejects non-numeric and malformed input", () => {
+  // These are exactly the inputs that used to slip through `Number(req.params.id)`
+  // as NaN instead of a clean 400.
+  assert.equal(parsePositiveIntParam("abc"), null);
+  assert.equal(parsePositiveIntParam(""), null);
+  assert.equal(parsePositiveIntParam("1.5"), null);
+  assert.equal(parsePositiveIntParam("1e3"), null);
+  assert.equal(parsePositiveIntParam(" 1"), null);
+  assert.equal(parsePositiveIntParam("1 "), null);
 });
