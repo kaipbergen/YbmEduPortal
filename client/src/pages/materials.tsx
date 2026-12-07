@@ -4,19 +4,21 @@ import type { Material } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Footer from "@/components/sections/footer";
-
-// List all categories you want to show on the sidebar
-const CATEGORIES = [
-  "IELTS Reading",
-  "IELTS Writing",
-  "SAT Math",
-  "SAT Verbal",
-  "Grammar",
-  "Vocabulary",
-];
+import { useTranslation } from "react-i18next";
+import {
+  MATERIAL_CATEGORY_IDS,
+  materialMatchesCategoryFilter,
+  type MaterialCategoryId,
+} from "@/lib/materialFilter";
 
 export default function Materials() {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const [selectedCategory, setSelectedCategory] = useState<MaterialCategoryId | null>(null);
+
+  const categories = MATERIAL_CATEGORY_IDS.map((id) => ({
+    id,
+    label: t(`materials.categoryNames.${id}`),
+  }));
 
   // Fetch materials from /api/materials
   const { data: materials, isLoading } = useQuery<Material[]>({
@@ -32,8 +34,9 @@ export default function Materials() {
 
   // Filter materials by the selected category
   const filteredMaterials = selectedCategory
-    ? materials?.filter((m) => m.type === selectedCategory)
+    ? materials?.filter((m) => materialMatchesCategoryFilter(m.type, selectedCategory))
     : [];
+  const selectedCategoryLabel = categories.find((c) => c.id === selectedCategory)?.label ?? "";
 
   return (
     <>
@@ -43,23 +46,23 @@ export default function Materials() {
           <aside className="w-64 hidden lg:block">
             <Card>
               <CardHeader>
-                <CardTitle>Categories</CardTitle>
+                <CardTitle>{t("materials.categories")}</CardTitle>
               </CardHeader>
               <ScrollArea className="h-[400px]">
                 <div className="p-4">
                   <ul className="space-y-2">
-                    {CATEGORIES.map((cat) => (
+                    {categories.map((cat) => (
                       <li
-                        key={cat}
-                        onClick={() => setSelectedCategory(cat)}
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(cat.id)}
                         className={
                           "text-sm cursor-pointer " +
-                          (selectedCategory === cat
+                          (selectedCategory === cat.id
                             ? "text-primary font-medium"
                             : "hover:text-primary")
                         }
                       >
-                        {cat}
+                        {cat.label}
                       </li>
                     ))}
                   </ul>
@@ -70,7 +73,7 @@ export default function Materials() {
 
           {/* Main content area */}
           <main className="flex-1">
-            <h1 className="text-3xl font-bold mb-8">Study Materials</h1>
+            <h1 className="text-3xl font-bold mb-8">{t("materials.title")}</h1>
 
             {isLoading ? (
               <div className="space-y-4">
@@ -81,14 +84,12 @@ export default function Materials() {
             ) : (
               <div className="space-y-4">
                 {!selectedCategory && (
-                  <p className="text-gray-500">
-                    Please select a category on the left.
-                  </p>
+                  <p className="text-gray-500">{t("materials.selectPrompt")}</p>
                 )}
 
                 {selectedCategory && filteredMaterials?.length === 0 && (
                   <p className="text-gray-500">
-                    No materials found for {selectedCategory}.
+                    {t("materials.noResults", { category: selectedCategoryLabel })}
                   </p>
                 )}
 
@@ -109,7 +110,7 @@ export default function Materials() {
                           rel="noopener noreferrer"
                           className="text-blue-600 hover:underline mt-2 inline-block"
                         >
-                          View / Download PDF
+                          {t("materials.downloadPdf")}
                         </a>
                       </CardContent>
                     </Card>

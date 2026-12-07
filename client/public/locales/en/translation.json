@@ -29,6 +29,21 @@
       "general": "General English"
     }
   },
+  "materials": {
+    "title": "Study Materials",
+    "categories": "Categories",
+    "selectPrompt": "Please select a category on the left.",
+    "noResults": "No materials found for {{category}}.",
+    "downloadPdf": "View / Download PDF",
+    "categoryNames": {
+      "ieltsReading": "IELTS Reading",
+      "ieltsWriting": "IELTS Writing",
+      "satMath": "SAT Math",
+      "satVerbal": "SAT Verbal",
+      "grammar": "Grammar",
+      "vocabulary": "Vocabulary"
+    }
+  },
   "successStories": {
     "title": "Success Stories",
     "description": "See what our students have achieved"

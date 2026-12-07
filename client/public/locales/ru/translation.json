@@ -29,6 +29,21 @@
       "general": "Общий английский"
     }
   },
+  "materials": {
+    "title": "Учебные материалы",
+    "categories": "Категории",
+    "selectPrompt": "Выберите категорию слева.",
+    "noResults": "Материалы по категории «{{category}}» не найдены.",
+    "downloadPdf": "Открыть / скачать PDF",
+    "categoryNames": {
+      "ieltsReading": "IELTS Reading",
+      "ieltsWriting": "IELTS Writing",
+      "satMath": "SAT Math",
+      "satVerbal": "SAT Verbal",
+      "grammar": "Грамматика",
+      "vocabulary": "Лексика"
+    }
+  },
   "successStories": {
     "title": "Отзывы наших студентов",
     "description": "Достижения наших студентов"
