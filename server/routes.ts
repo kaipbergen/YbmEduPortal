@@ -2,7 +2,8 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import type { RequestHandler } from "express-serve-static-core";
 import { createServer } from "http";
-import { insertEnquirySchema, courses, materials, enquiries, users as usersTable } from "@shared/schema";
+import { courses, materials, enquiries, users as usersTable } from "@shared/schema";
+import { enquirySchema } from "@shared/validation";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import authRouter, { User as AuthUser } from "./auth";
@@ -187,9 +188,9 @@ export async function registerRoutes(app: Express) {
 
   // Submit enquiry
   app.post("/api/enquiries", async (req: Request, res: Response) => {
-    const result = insertEnquirySchema.safeParse(req.body);
+    const result = enquirySchema.safeParse(req.body);
     if (!result.success) {
-      res.status(400).json({ message: "Invalid enquiry data" });
+      res.status(400).json({ message: result.error.issues[0].message });
       return;
     }
     try {

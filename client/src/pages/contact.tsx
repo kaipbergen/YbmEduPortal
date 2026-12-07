@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
-import { insertEnquirySchema, type InsertEnquiry } from "@shared/schema";
+import { enquirySchema, type EnquiryInput } from "@shared/validation";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -19,8 +19,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 export default function Contact() {
   const { toast } = useToast();
-  const form = useForm<InsertEnquiry>({
-    resolver: zodResolver(insertEnquirySchema),
+  const form = useForm<EnquiryInput>({
+    resolver: zodResolver(enquirySchema),
     defaultValues: {
       name: "",
       email: "",
@@ -30,7 +30,7 @@ export default function Contact() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (data: InsertEnquiry) => {
+    mutationFn: async (data: EnquiryInput) => {
       await apiRequest("POST", "/api/enquiries", data);
     },
     onSuccess: () => {
