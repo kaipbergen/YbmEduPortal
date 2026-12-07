@@ -92,9 +92,7 @@ export async function registerRoutes(app: Express) {
     authenticateToken,
     uploadSingle,
     (req: Request, res: Response): void => {
-      console.log("PUT /api/profile/photo reached");
       const file = (req as Request & { file?: Express.Multer.File }).file;
-      console.log("Uploaded file:", file);
       if (!file) {
         res.status(400).json({ message: "No file uploaded" });
         return;
@@ -118,7 +116,6 @@ export async function registerRoutes(app: Express) {
         .set({ avatarUrl: newPhotoUrl })
         .where(eq(usersTable.id, userId))
         .then(() => {
-          console.log("User updated with new avatar URL:", newPhotoUrl);
           res.json({ photoUrl: newPhotoUrl });
         })
         .catch((error) => {

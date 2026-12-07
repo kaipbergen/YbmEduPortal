@@ -35,10 +35,6 @@ export default function Materials() {
     ? materials?.filter((m) => m.type === selectedCategory)
     : [];
 
-  console.log("Fetched materials:", materials);
-  console.log("Selected category:", selectedCategory);
-  console.log("Filtered materials:", filteredMaterials);
-
   return (
     <>
       <div className="container mx-auto px-4 py-16">
