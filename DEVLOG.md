@@ -1,5 +1,57 @@
 # Dev Log
 
+## 2026-12-07
+
+Picked up the first two follow-ups from the 2026-12-03 entry, then found a
+third real bug while reconciling `materials.tsx` with `courses.tsx`.
+
+- **Removed leftover debug output**: `materials.tsx` logged the fetched,
+  selected, and filtered materials on every render, and the
+  `PUT /api/profile/photo` handler (`server/routes.ts`) logged request
+  internals on every call — leftover `console.log`s from development that
+  never got cleaned up. Also deleted `server/test.ts`, a stray
+  `"Hello world from ts-node!"` scratch file that wasn't picked up by any
+  test glob or import.
+- **Made the materials page i18n-driven**: `/materials` compared
+  `material.type` against a hardcoded English category list, and every
+  label on the page (title, "Categories", empty states, the download
+  link) was a hardcoded English string with no `useTranslation` hookup —
+  the same bug pattern already fixed for `/courses` on 2026-12-03, just
+  not yet applied here. Extracted `client/src/lib/materialFilter.ts`
+  (mirrors `courseFilter.ts`) and wired the page to `react-i18next`, with
+  a `materials` section added to both locale files.
+- **Fixed the contact form accepting blank/invalid enquiries**: both
+  `POST /api/enquiries` and the contact form's `zodResolver` used
+  `insertEnquirySchema`, generated straight from the Drizzle table
+  definition — it only knows the columns are non-null `text`, so `""`
+  passed for every field and any string at all passed as the email, and
+  the form has no HTML `required` attributes either. Added
+  `shared/validation.ts` with a real `enquirySchema` (non-empty
+  trimmed fields, actual email format) used by both sides, consistent
+  with the email/password validation `register`/`login` already enforce.
+  Widened the `npm test` glob to include `shared/**/*.test.ts` now that
+  `shared/` holds logic worth testing.
+- Ran `npm run check`, `npm test` (37 passing), and `npm run build` after
+  each change; all green.
+
+### Ideas for next time
+
+- No tests yet for the Express routes themselves (only the pure
+  helper/validation logic) — `server/routes.ts` imports `db` directly with
+  no seam for mocking, so real route-level coverage needs either a test
+  database (Postgres is available locally, but there's no CI service
+  container or seeding/teardown story yet) or introducing dependency
+  injection for `db` first. This has been on the list for a few entries
+  now and is probably the single highest-value next step.
+- `register.tsx`/`login.tsx` still do ad-hoc `react-hook-form` validation
+  (required-only, no email format check) instead of sharing a schema with
+  the server the way the contact form now does with `enquirySchema` —
+  worth reconciling once there's a shared client/server validation
+  convention in place.
+- Consider installing a headless-browser tool (Playwright/chromium-cli) in
+  this project so future frontend changes can get an actual visual check
+  instead of an HTTP-level smoke test.
+
 ## 2026-12-03
 
 Picked up the first follow-up from the 2026-11-29 entry, then found two more
